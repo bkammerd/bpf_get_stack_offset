@@ -108,8 +108,13 @@ struct {
    __type(value, __u32);
 } progs SEC(".maps");
 
-SEC("tp/syscalls/sys_enter_write")
-int do_write(struct pt_regs *ctx)
+/*
+ * close(2) has no user-pointer argument. Since Linux 6.19, syscall events whose
+ * arguments point to user memory (e.g. write's buf) read that memory before
+ * running BPF programs, and BPF programs on them aren't reliably invoked.
+ */
+SEC("tp/syscalls/sys_enter_close")
+int do_close(struct pt_regs *ctx)
 {
     const __u32 tid = (__u32)bpf_get_current_pid_tgid();
     void *val = bpf_map_lookup_elem(&tid_map, &tid);
